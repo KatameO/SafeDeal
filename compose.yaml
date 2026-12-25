@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: safedeal
+      POSTGRES_DB: safedeal
+      POSTGRES_PASSWORD: local_demo
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safedeal -d safedeal"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:
