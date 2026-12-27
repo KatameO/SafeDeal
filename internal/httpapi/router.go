@@ -23,6 +23,8 @@ func routes(db *postgres.Store, c config.Config, ready func() bool, disputed Liv
 	mux := http.NewServeMux()
 	s.register(mux)
 	docs(mux)
+	mux.Handle("GET /assets/", http.FileServer(http.Dir("dist/web")))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "dist/web/index.html") })
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		if db.Ping(r.Context()) != nil || !ready() {
 			fail(w, 503, "sync unavailable")

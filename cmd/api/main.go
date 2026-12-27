@@ -62,10 +62,14 @@ func run() error {
 			}
 		}
 	}()
-	api := http.Server{Addr: "127.0.0.1:8080", Handler: httpapi.New(db, c, worker.Ready, worker.Disputed), ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	addr := "127.0.0.1:8080"
+	if os.Getenv("SAFEDEAL_TEST") == "1" {
+		addr = "127.0.0.1:18080"
+	}
+	api := http.Server{Addr: addr, Handler: httpapi.New(db, c, worker.Ready, worker.Disputed), ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- api.ListenAndServe() }()
-	slog.Info("SafeDeal", "docs", "http://127.0.0.1:8080/docs/")
+	slog.Info("SafeDeal", "docs", "http://"+addr+"/docs/", "client", "http://"+addr)
 	select {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)

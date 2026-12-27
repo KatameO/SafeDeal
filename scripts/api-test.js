@@ -1,13 +1,13 @@
 const assert = require("node:assert/strict");
 
 async function request(path, { method = "GET", token, body, status = 200 } = {}) {
-  const response = await fetch("http://127.0.0.1:8080/api" + path, {
+  const response = await fetch("http://127.0.0.1:18080/api" + path, {
     method,
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {})
+      ...(token ? { Authorization: "Bearer " + token } : {}),
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   });
   assert.equal(response.status, status, method + " " + path);
   if (status !== 204) return response.json();
@@ -15,7 +15,8 @@ async function request(path, { method = "GET", token, body, status = 200 } = {})
 
 async function login(account) {
   const challenge = await request("/auth/challenge", {
-    method: "POST", body: { address: account.address }
+    method: "POST",
+    body: { address: account.address },
   });
   const body = { nonce: challenge.nonce, signature: await account.signMessage(challenge.message) };
   const { token } = await request("/auth/login", { method: "POST", body });
@@ -23,7 +24,7 @@ async function login(account) {
   return token;
 }
 
-module.exports = async function checkWorkspace(contract, seller, buyer,waitForStatus) {
+module.exports = async function checkWorkspace(contract, seller, buyer, waitForStatus) {
   const path = "/deals/2/messages";
   await request(path, { status: 401 });
   const token = await login(seller);
@@ -41,13 +42,13 @@ module.exports = async function checkWorkspace(contract, seller, buyer,waitForSt
   assert.deepEqual(await request(path + "?after=" + id, { token: reader }), []);
   await request(path, { token: arbiter, status: 403 });
   await (await contract.connect(buyer).dispute(2)).wait();
-  await waitForStatus(2,"Disputed");
+  await waitForStatus(2, "Disputed");
   assert.equal((await request(path, { token: arbiter })).length, 1);
   await request(path, { ...post, token: arbiter, status: 201 });
   await (await contract.resolve(2, false)).wait();
   await request(path, { token: arbiter, status: 403 });
   await request(path, { ...post, token: arbiter, status: 403 });
-  await waitForStatus(2,"Refunded");
+  await waitForStatus(2, "Refunded");
   await request(path, { token: arbiter, status: 403 });
   assert.equal((await request("/me/summary", { token })).receivedWei, "123");
   assert.equal((await request("/me/summary", { token: reader })).refundedWei, "123");
