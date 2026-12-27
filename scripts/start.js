@@ -94,7 +94,7 @@ async function main() {
     "127.0.0.1",
     "--port",
     port,
-  ]);
+  ], { ...process.env, SAFEDEAL_LOCAL_NONCES: testing ? "0" : "1" });
   await ready(rpc, {
     method: "POST",
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
